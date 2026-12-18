@@ -11,7 +11,8 @@
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"start": "bun build/index.js",
-		"send-digest": "bun scripts/send-digest.ts"
+		"send-digest": "bun scripts/send-digest.ts",
+		"test": "bun test"
 	},
 	"imports": {
 		"#lib": "./src/lib/index.ts",

@@ -19,6 +19,7 @@ bun run check        # svelte-check; keep it at 0 errors, 0 warnings
 bun run build        # adapter-node output in build/, for the droplet
 bun run start        # serves build/ with Bun
 bun run send-digest  # emails queued contact messages (cron runs this)
+bun test             # unit tests (bun:test)
 ```
 
 Everything runs on Bun (`bun --bun vite ...`), because the contact queue uses `bun:sqlite`. Under Node the server can't load it.
@@ -69,7 +70,8 @@ Nothing is emailed when someone submits the form, so bots can't use it to spam t
 
 - `sendMessage` (`src/lib/contact.remote.ts`) validates with `contactSchema` (`src/lib/contact.ts`, shared with the browser as a preflight), drops submissions that fill the hidden `botTrapWebsite` field, allows 3 submissions per client address per hour (in memory), and inserts a row into SQLite.
 - Table `contact_messages` (`src/lib/server/contact-queue.ts`): `id`, `name`, `email`, `message`, `received_at`, `notification_sent` (null until included in a digest).
-- `scripts/send-digest.ts` emails every row with a null `notification_sent` in one Resend email, then stamps them. If Resend fails, nothing is stamped and they go in the next digest. An `Idempotency-Key` built from the message ids stops a retry from sending the same digest twice. With nothing new it sends nothing.
+- `scripts/send-digest.ts` emails every row with a null `notification_sent` in one Resend email, then stamps them. With nothing new it sends nothing.
+- Sending retries with exponential backoff (`src/lib/server/exponential-backoff.ts`): network errors, 429 and 5xx are `RetryableFailure`s, retried after about 1, 2, 4, 8, 16, 32s (±20% jitter, at least any `Retry-After`), 7 attempts in all. Other 4xx (bad key, unverified sender) are `PermanentFailure`s and stop at once. An `Idempotency-Key` built from the message ids makes retries safe. If every attempt fails, the script exits non-zero, nothing is stamped, and the next cron run includes those messages.
 
 ## Deploying to the droplet
 

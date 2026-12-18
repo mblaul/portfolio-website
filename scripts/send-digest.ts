@@ -1,6 +1,11 @@
 import { createHash } from 'node:crypto';
 import { DEFAULT_CONTACT_DATABASE_PATH } from '#lib/server/contact-database-path.ts';
 import { openContactQueue, type QueuedMessage } from '#lib/server/contact-queue.ts';
+import {
+	PermanentFailure,
+	RetryableFailure,
+	retryWithExponentialBackoff
+} from '#lib/server/exponential-backoff.ts';
 
 const RESEND_EMAILS_ENDPOINT = 'https://api.resend.com/emails';
 
@@ -67,28 +72,52 @@ const sameDigestKey = (messages: QueuedMessage[]) =>
 		.update(messages.map((message) => message.id).join(','))
 		.digest('hex');
 
-async function sendDigestEmail(messages: QueuedMessage[], previousDigestTime: string | null) {
-	const onlySender = messages.length === 1 ? messages[0].email : undefined;
-	const response = await fetch(RESEND_EMAILS_ENDPOINT, {
-		method: 'POST',
-		headers: {
-			Authorization: `Bearer ${settings.resendApiKey}`,
-			'Content-Type': 'application/json',
-			'Idempotency-Key': sameDigestKey(messages)
-		},
-		body: JSON.stringify({
-			from: settings.from,
-			to: settings.to,
-			reply_to: onlySender,
-			subject: digestSubject(messages, previousDigestTime),
-			text: digestText(messages),
-			html: digestHtml(messages)
-		})
-	});
-	if (!response.ok) {
-		throw new Error(`Resend refused the digest (${response.status}): ${await response.text()}`);
-	}
+const TOO_MANY_REQUESTS = 429;
+const isServerError = (status: number) => status >= 500;
+const isWorthRetrying = (status: number) => status === TOO_MANY_REQUESTS || isServerError(status);
+
+function retryAfterMilliseconds(response: Response) {
+	const seconds = Number(response.headers.get('Retry-After'));
+	return Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : 0;
 }
+
+async function postDigestToResend(messages: QueuedMessage[], previousDigestTime: string | null) {
+	const onlySender = messages.length === 1 ? messages[0].email : undefined;
+	let response: Response;
+	try {
+		response = await fetch(RESEND_EMAILS_ENDPOINT, {
+			method: 'POST',
+			headers: {
+				Authorization: `Bearer ${settings.resendApiKey}`,
+				'Content-Type': 'application/json',
+				'Idempotency-Key': sameDigestKey(messages)
+			},
+			body: JSON.stringify({
+				from: settings.from,
+				to: settings.to,
+				reply_to: onlySender,
+				subject: digestSubject(messages, previousDigestTime),
+				text: digestText(messages),
+				html: digestHtml(messages)
+			})
+		});
+	} catch (networkError) {
+		throw new RetryableFailure(`Couldn't reach Resend: ${networkError}`);
+	}
+	if (response.ok) return;
+
+	const refusal = `Resend refused the digest (${response.status}): ${await response.text()}`;
+	if (isWorthRetrying(response.status)) {
+		throw new RetryableFailure(refusal, retryAfterMilliseconds(response));
+	}
+	throw new PermanentFailure(refusal);
+}
+
+const sendDigestEmail = (messages: QueuedMessage[], previousDigestTime: string | null) =>
+	retryWithExponentialBackoff(() => postDigestToResend(messages, previousDigestTime), {
+		onRetry: (failure, retryNumber, wait) =>
+			console.warn(`${failure.message}. Retry ${retryNumber} in ${(wait / 1000).toFixed(1)}s.`)
+	});
 
 const queue = openContactQueue(settings.databasePath);
 try {
