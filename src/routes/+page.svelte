@@ -4,31 +4,26 @@
 	import Projects from '#lib/components/Projects.svelte';
 	import ContactDialog from '#lib/components/ContactDialog.svelte';
 
-	// The shader library is most of the page's JavaScript and only draws in the browser, so it is
-	// fetched separately: the text and photo appear first and the ripple fades in after.
-	const ripple = browser ? import('#lib/CheckerRipple.svelte') : null;
+	const lazyLoadedRipple = browser ? import('#lib/CheckerRipple.svelte') : null;
 
-	// The ripple covers the first screen plus this much more below it (a percentage of the screen
-	// height), where the projects begin.
-	const fadeZone = 5;
+	const RIPPLE_FADE_BELOW_HERO_SVH = 5;
+	const HALF_RESOLUTION = 2;
+	const THIRTY_FPS = 30;
 
-	// The ripple renders at half resolution for speed. On the dev server, ?rs=1 renders it at full
-	// resolution instead, for comparing the two,
-	const renderScale = browser && dev ? Number(new URL(location.href).searchParams.get('rs') ?? 2) : 2;
-	// and ?fps=60 (or 0 for uncapped) overrides the ripple's 30 fps cap
-	const frameRate = browser && dev ? Number(new URL(location.href).searchParams.get('fps') ?? 30) : 30;
+	const devUrlOverride = (parameter: string, fallback: number) =>
+		browser && dev ? Number(new URL(location.href).searchParams.get(parameter) ?? fallback) : fallback;
+
+	const renderScale = devUrlOverride('rs', HALF_RESOLUTION);
+	const frameRate = devUrlOverride('fps', THIRTY_FPS);
 </script>
 
-<main style:--fade-zone="{fadeZone}svh">
+<main style:--fade-zone="{RIPPLE_FADE_BELOW_HERO_SVH}svh">
 	<section class="hero">
-		{#if ripple}
-			{#await ripple then { default: CheckerRipple }}
-				<!-- the ripple fills the hero and fades itself out into the white page -->
+		{#if lazyLoadedRipple}
+			{#await lazyLoadedRipple then { default: CheckerRipple }}
 				<div class="ripple">
 					<CheckerRipple style="position:absolute;inset:0" {renderScale} {frameRate} />
-					<!-- wash over the ripple in the page colour: clear across the top middle, solid toward
-					     the sides and bottom, so the ripple melts into the page in either theme -->
-					<div class="wash"></div>
+					<div class="fade-into-page-wash"></div>
 				</div>
 			{/await}
 		{/if}
@@ -43,15 +38,13 @@
 <style>
 	main {
 		padding-bottom: var(--spacing-extra-large);
-		overflow-x: clip; /* the ripple hangs below the hero, never sideways */
+		overflow-x: clip;
 	}
 
-	/* leave room under the hero for the ripple to fade out before the projects begin */
 	main :global(.projects) {
 		margin-top: var(--fade-zone);
 	}
 
-	/* exactly one screen tall, with the intro box centred in it */
 	.hero {
 		position: relative;
 		display: grid;
@@ -60,7 +53,6 @@
 		padding: var(--spacing-extra-large) var(--spacing-large);
 	}
 
-	/* one screen plus the fade zone below it, so the projects start once the ripple has faded out */
 	.ripple {
 		position: absolute;
 		top: 0;
@@ -70,7 +62,7 @@
 		animation: fade-in 1.2s ease-out both;
 	}
 
-	.wash {
+	.fade-into-page-wash {
 		position: absolute;
 		inset: 0;
 		pointer-events: none;

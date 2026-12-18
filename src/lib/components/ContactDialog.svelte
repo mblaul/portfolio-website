@@ -10,6 +10,9 @@
 	let failed = $state(false);
 
 	const { name, email, message, botTrapWebsite } = sendMessage.fields;
+	const wholeFormIssues = $derived(
+		sendMessage.fields.allIssues()?.filter((issue) => issue.path.length === 0) ?? []
+	);
 
 	function resetToFreshForm() {
 		sent = false;
@@ -105,6 +108,10 @@
 					</label>
 				</div>
 
+				{#each wholeFormIssues as issue (issue.message)}
+					<p class="issue" role="alert">{issue.message}</p>
+				{/each}
+
 				{#if failed}
 					<p class="issue" role="alert">Something went wrong sending that. Mind trying again?</p>
 				{/if}
@@ -178,7 +185,8 @@
 	}
 
 	h2 {
-		padding-right: var(--spacing-large);		font-family: var(--font-serif);
+		padding-right: var(--spacing-large);
+		font-family: var(--font-serif);
 		font-size: clamp(1.75rem, 3vw, 2.25rem);
 		font-weight: 700;
 		letter-spacing: -0.07em;
@@ -240,7 +248,8 @@
 		background: rgb(255 255 255 / 0.06);
 		color: var(--ink-on-dark);
 		font: inherit;
-		font-size: 17px;		transition: border-color 150ms ease;
+		font-size: 17px;
+		transition: border-color 150ms ease;
 	}
 
 	textarea {

@@ -1,8 +1,4 @@
 <script lang="ts">
-	// Light/dark switch, the jijiui way: it sets data-theme="theme-light" or "theme-dark" on <html>
-	// and the CSS variables in app.css follow. The choice is saved, and app.html re-applies it
-	// before the next page paints. Until someone picks, the system setting decides, and this
-	// keeps up if the system setting changes while the page is open.
 	type Theme = 'theme-light' | 'theme-dark';
 
 	const systemDark = () => window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -42,7 +38,6 @@
 	title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
 >
 	{#if dark}
-		<!-- sun -->
 		<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
 			<circle cx="12" cy="12" r="4.5" fill="currentColor" />
 			<path
@@ -53,7 +48,6 @@
 			/>
 		</svg>
 	{:else}
-		<!-- moon -->
 		<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
 			<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="currentColor" />
 		</svg>
