@@ -3,6 +3,7 @@
 	import portrait from '#lib/assets/portrait.png';
 	import { roles } from '#lib/roles.ts';
 	import { GSAP_ENABLED } from '#lib/motion.ts';
+	import { runDialogCommandIfUnsupported } from '#lib/commands.ts';
 
 	let root: HTMLElement;
 	let about: HTMLElement;
@@ -198,7 +199,15 @@
 	<div class="reveal" bind:this={cta}>
 		<div class="cta" bind:this={ctaContent}>
 			<p class="prompt">want to make something neat?</p>
-			<a class="button" href="#connect">Let’s Connect</a>
+			<button
+				class="button"
+				type="button"
+				commandfor="contact"
+				command="show-modal"
+				onclick={() => runDialogCommandIfUnsupported('contact', 'show-modal')}
+			>
+				Let’s Connect
+			</button>
 		</div>
 	</div>
 </div>
@@ -370,12 +379,14 @@
 
 	.button {
 		padding: 14px 24px;
+		border: 0;
 		background: var(--primary-dark);
 		color: var(--ink-on-dark);
+		font: inherit;
 		font-size: 26px;
 		font-weight: 700;
 		letter-spacing: -0.05em;
-		text-decoration: none;
+		cursor: pointer;
 		transition: background-color 150ms ease;
 	}
 

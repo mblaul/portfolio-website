@@ -2,6 +2,7 @@
 	import { browser, dev } from '$app/env';
 	import Intro from '#lib/components/Intro.svelte';
 	import Projects from '#lib/components/Projects.svelte';
+	import ContactDialog from '#lib/components/ContactDialog.svelte';
 
 	// The shader library is most of the page's JavaScript and only draws in the browser, so it is
 	// fetched separately: the text and photo appear first and the ripple fades in after.
@@ -35,6 +36,8 @@
 	</section>
 
 	<Projects />
+
+	<ContactDialog id="contact" />
 </main>
 
 <style>
