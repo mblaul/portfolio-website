@@ -96,4 +96,4 @@ The ripple saturated the GPU on a 1.25× laptop display; profiles showed dropped
 ## Open items
 
 - The site still deploys to Netlify (likely the old `master` app); the rewrite needs the droplet setup above.
-- The speaker button plays `src/lib/assets/name-pronunciation.mp3`, a robotic espeak-ng placeholder (`espeak-ng -v en-us+m3 -s 135 -p 45 "[[m'at bl'aUl]]"`, IPA `mæt blaʊl`). Replace it with a recording of Matt saying his name; browser speech stays as the fallback if the clip can't play.
+- The speaker button plays `src/lib/assets/name-pronunciation.mp3`: the Piper neural voice `en-us-amy-low` (from the rhasspy/piper v0.0.2 GitHub release), run on the exact phonemes `mˈæt blˈaʊl` rather than text, then trimmed and loudness-normalised with ffmpeg. Browser speech stays as the fallback if the clip can't play.
