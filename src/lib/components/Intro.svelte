@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { gsap } from 'gsap';
 	import portrait from '#lib/assets/portrait.png';
+	import namePronunciationUrl from '#lib/assets/name-pronunciation.mp3';
 	import { roles } from '#lib/roles.ts';
 	import { GSAP_ENABLED } from '#lib/motion.ts';
 	import { runDialogCommandIfUnsupported } from '#lib/commands.ts';
@@ -101,7 +102,7 @@
 		return () => speechSynthesis.removeEventListener('voiceschanged', load);
 	});
 
-	function sayNameAloud() {
+	function speakNameWithBrowserVoice() {
 		if (!('speechSynthesis' in window)) return;
 		speechSynthesis.cancel();
 		if (!availableVoices.length) availableVoices = speechSynthesis.getVoices();
@@ -114,6 +115,18 @@
 			utterance.lang = germanVoice.lang;
 		}
 		speechSynthesis.speak(utterance);
+	}
+
+	let namePronunciation: HTMLAudioElement | undefined;
+
+	async function sayNameAloud() {
+		namePronunciation ??= new Audio(namePronunciationUrl);
+		namePronunciation.currentTime = 0;
+		try {
+			await namePronunciation.play();
+		} catch {
+			speakNameWithBrowserVoice();
+		}
 	}
 </script>
 

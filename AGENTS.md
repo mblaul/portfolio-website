@@ -58,7 +58,7 @@ Intro (`Intro.svelte`):
 - `.hidden-until-animated` keeps the box invisible until GSAP starts, only with JS on, animations on and motion allowed, so the finished layout never flashes first.
 - Every role is laid out invisibly in the same grid cell (`.invisible-width-reserver`) so the box is always as wide as the widest role and never resizes while flipping. Screen readers get one sentence listing all roles instead of hearing every flip.
 - The flip squashes the title card flat, swaps the role while it's too thin to see, and springs back. Reduced motion gets a cross-fade instead.
-- Speech: "Blaul" rhymes with "wow". A German voice reads "Matt Blaul" correctly; English voices get the respelling "Matt blaow" (browsers ignore IPA). Voice lists load asynchronously, so they're fetched on page load and refreshed on `voiceschanged`.
+- Speech fallback: "Blaul" rhymes with "wow". A German voice reads "Matt Blaul" correctly; English voices get the respelling "Matt blaow" (browsers ignore IPA). Voice lists load asynchronously, so they're fetched on page load and refreshed on `voiceschanged`.
 
 Contact modal (`ContactDialog.svelte`):
 - A native `<dialog>` opened with `commandfor`/`command="show-modal"`, which works without JavaScript. `runDialogCommandIfUnsupported` covers browsers without invoker commands (Safari before 26.2).
@@ -96,4 +96,4 @@ The ripple saturated the GPU on a 1.25× laptop display; profiles showed dropped
 ## Open items
 
 - The site still deploys to Netlify (likely the old `master` app); the rewrite needs the droplet setup above.
-- The speaker button next to the name uses browser speech synthesis; the plan is to replace it with a recorded clip of the name (IPA `mæt blaʊl`, "Blaul" rhymes with "wow") and keep speech only as a fallback.
+- The speaker button plays `src/lib/assets/name-pronunciation.mp3`, a robotic espeak-ng placeholder (`espeak-ng -v en-us+m3 -s 135 -p 45 "[[m'at bl'aUl]]"`, IPA `mæt blaʊl`). Replace it with a recording of Matt saying his name; browser speech stays as the fallback if the clip can't play.
