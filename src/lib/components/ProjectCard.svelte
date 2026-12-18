@@ -20,7 +20,7 @@
 				<li>{technology}</li>
 			{/each}
 		</ul>
-		<span class="github" aria-hidden="true">GitHub ↗</span>
+		<span class="github" aria-hidden="true">GitHub</span>
 	</footer>
 </article>
 

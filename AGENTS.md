@@ -96,4 +96,4 @@ The ripple saturated the GPU on a 1.25× laptop display; profiles showed dropped
 ## Open items
 
 - The site still deploys to Netlify (likely the old `master` app); the rewrite needs the droplet setup above.
-- The 🔊 button uses browser speech synthesis; the plan is to replace it with a recorded clip of the name (IPA `mæt blaʊl`, "Blaul" rhymes with "wow") and keep speech only as a fallback.
+- The speaker button next to the name uses browser speech synthesis; the plan is to replace it with a recorded clip of the name (IPA `mæt blaʊl`, "Blaul" rhymes with "wow") and keep speech only as a fallback.
