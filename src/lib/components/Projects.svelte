@@ -5,7 +5,7 @@
 	import { GSAP_ENABLED } from '#lib/motion.ts';
 	import ProjectCard from './ProjectCard.svelte';
 
-	function staggerIn(node: HTMLElement) {
+	function staggerCardsInOnScroll(node: HTMLElement) {
 		if (!GSAP_ENABLED) return;
 		gsap.registerPlugin(ScrollTrigger);
 		const mm = gsap.matchMedia();
@@ -26,7 +26,7 @@
 	<h2 id="projects-heading">Projects</h2>
 
 	<svelte:boundary>
-		<div class="cards" {@attach staggerIn}>
+		<div class="cards" {@attach staggerCardsInOnScroll}>
 			{#each await getProjects() as project (project.title)}
 				<ProjectCard {project} />
 			{/each}
