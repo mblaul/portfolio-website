@@ -16,8 +16,8 @@ Use bun (no npm/node on the main dev machine).
 bun install          # also applies patches/shaders@4.0.7.patch
 bun run dev          # we usually run it on --port 5300
 bun run check        # svelte-check; keep it at 0 errors, 0 warnings
-bun run build        # adapter-node output in build/, for the droplet
-bun run start        # serves build/ with Bun
+bun run build        # adapter-node output in build/
+bun run start        # serves build/ with Bun (the Dockerfile's CMD)
 bun run send-digest  # emails queued contact messages (cron runs this)
 bun test             # unit tests (bun:test)
 ```
@@ -73,27 +73,21 @@ Nothing is emailed when someone submits the form, so bots can't use it to spam t
 - `scripts/send-digest.ts` emails every row with a null `notification_sent` in one Resend email, then stamps them. With nothing new it sends nothing.
 - Sending retries with exponential backoff (`src/lib/server/exponential-backoff.ts`): network errors, 429 and 5xx are `RetryableFailure`s, retried after about 1, 2, 4, 8, 16, 32s (±20% jitter, at least any `Retry-After`), 7 attempts in all. Other 4xx (bad key, unverified sender) are `PermanentFailure`s and stop at once. An `Idempotency-Key` built from the message ids makes retries safe. If every attempt fails, the script exits non-zero, nothing is stamped, and the next cron run includes those messages.
 
-## Deploying to the droplet
+## Deploying (Coolify on the droplet)
 
-1. `bun install && bun run build`, then run `bun run start` under systemd (or similar) behind a reverse proxy.
-2. Environment (see `.env.example`; Bun reads `.env` for the digest script):
-   - `ORIGIN`: the site's public URL; adapter-node needs it to accept form posts.
-   - `ADDRESS_HEADER=X-Forwarded-For` (and `XFF_DEPTH` if there's more than one proxy): without it every visitor has the proxy's address and shares one rate limit.
-   - `CONTACT_DATABASE_PATH`: SQLite file, default `data/contact.sqlite` (gitignored). Keep it outside the deploy directory if deploys replace that directory.
-   - `RESEND_API_KEY`, `DIGEST_FROM` (an address on a domain verified in Resend), `DIGEST_TO`, `DIGEST_TIME_ZONE` (for the times shown in the email).
-3. Cron, twice a day, from the project directory: `0 9,18 * * * cd /path/to/portfolio-website && bun run send-digest >> /var/log/portfolio-digest.log 2>&1`
+The `Dockerfile` builds and runs the site with Bun on port 3000. In Coolify:
 
-## Performance rules (learned the hard way)
+1. Application from the GitHub repo, branch `rewrite`, build pack **Dockerfile**, port `3000`, domain `https://blaul.dev`.
+2. **Persistent storage:** a volume mounted at `/app/data`. The image sets `CONTACT_DATABASE_PATH=/app/data/contact.sqlite`; without the volume every redeploy wipes the contact queue.
+3. **Environment variables** (see `.env.example`):
+   - `ORIGIN=https://blaul.dev`: adapter-node needs it to accept form posts.
+   - `ADDRESS_HEADER=X-Forwarded-For` and `XFF_DEPTH=1`: Coolify's proxy (Traefik) forwards the visitor's address; without these every visitor shares one rate limit.
+   - `RESEND_API_KEY`, `DIGEST_FROM` (an address on a domain verified in Resend), `DIGEST_TO`, `DIGEST_TIME_ZONE`.
+4. **Scheduled task:** command `bun run send-digest`, schedule `0 9,18 * * *`. Coolify's cron runs in the server's time zone (usually UTC).
 
-The ripple saturated the GPU on a 1.25× laptop display; profiles showed dropped frames, not main-thread work. Keep these:
-
-- The ripple renders at half resolution (`renderScale` prop) with exact integer pixel mapping, and falls back to full resolution when blocks don't divide evenly. Don't go much lower: 1/5 resolution looked too soft.
-- It is capped at 30 fps via the `frameRateCap` prop, which we added to the library's Svelte `Shader` with `bun patch`. The patch must stay in `package.json` `patchedDependencies`.
-- Animate only `transform` and `opacity` near the shader, on elements with `will-change`; anything that repaints over the WebGPU canvas drops frames. Avoid GSAP `autoAlpha` there (it toggles `visibility`, which repaints).
-- Dev-only URL switches for comparisons: `?rs=1` (full resolution), `?fps=60` or `?fps=0` (uncapped).
-- A real Chrome DevTools performance trace from the user's machine is the only reliable measure; headless SwiftShader can't reproduce GPU lag.
+DNS for blaul.dev is at Netlify (registered there; Netlify doesn't allow external nameservers): `A blaul.dev` and `A *.blaul.dev` point at the droplet. Coolify issues each subdomain's HTTPS certificate itself.
 
 ## Open items
 
-- The site still deploys to Netlify (likely the old `master` app); the rewrite needs the droplet setup above.
+- blaul.dev still points at the old Netlify site until the Coolify deploy and DNS change above are done.
 - The speaker button plays `src/lib/assets/name-pronunciation.mp3`: the Piper neural voice `en-us-amy-low` (from the rhasspy/piper v0.0.2 GitHub release), run on the exact phonemes `mˈæt blˈaʊl` rather than text, then trimmed and loudness-normalised with ffmpeg. Browser speech stays as the fallback if the clip can't play.
