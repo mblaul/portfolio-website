@@ -89,5 +89,4 @@ DNS for blaul.dev is at Netlify (registered there; Netlify doesn't allow externa
 
 ## Open items
 
-- blaul.dev still points at the old Netlify site until the Coolify deploy and DNS change above are done.
 - The speaker button plays `src/lib/assets/name-pronunciation.mp3`: the Piper neural voice `en-us-amy-low` (from the rhasspy/piper v0.0.2 GitHub release), run on the exact phonemes `mˈæt blˈaʊl` rather than text, then trimmed and loudness-normalised with ffmpeg. Browser speech stays as the fallback if the clip can't play.
